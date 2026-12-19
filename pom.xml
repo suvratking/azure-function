@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.0.2</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.example</groupId>
@@ -27,9 +27,9 @@
         <url/>
     </scm>
     <properties>
-        <java.version>21</java.version>
-        <spring-cloud.version>2025.1.0</spring-cloud.version>
-        <spring-cloud.version.azure.fun>4.0.4</spring-cloud.version.azure.fun>
+        <java.version>25</java.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <spring-cloud.version.azure.fun>5.1.1</spring-cloud.version.azure.fun>
     </properties>
     <dependencies>
         <!--<dependency>
@@ -108,7 +108,7 @@
             <plugin>
                 <groupId>com.microsoft.azure</groupId>
                 <artifactId>azure-functions-maven-plugin</artifactId>
-                <version>1.40.0</version>
+                <version>1.42.0</version>
                 <configuration>
                     <appName>azure-function</appName>
                     <resourceGroup>java-functions-group</resourceGroup>

@@ -1,6 +1,5 @@
 package com.example.azurefunction.handler;
 
-import com.example.azurefunction.AzureFunctionApplication;
 import com.example.azurefunction.dto.EmployeeRequest;
 import com.example.azurefunction.dto.EmployeeResponse;
 import com.example.azurefunction.exception.EmployeeNotFoundException;
@@ -9,20 +8,38 @@ import com.microsoft.azure.functions.annotation.AuthorizationLevel;
 import com.microsoft.azure.functions.annotation.BindingName;
 import com.microsoft.azure.functions.annotation.FunctionName;
 import com.microsoft.azure.functions.annotation.HttpTrigger;
-import org.springframework.cloud.function.adapter.azure.FunctionInvoker;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-import static com.example.azurefunction.utils.Constants.*;
-import static com.example.azurefunction.utils.MappingUtil.mapFunction;
 
-public class EmployeeHandler extends FunctionInvoker<Object, Object> {
+@Component
+public class EmployeeHandler {
 
-    public EmployeeHandler() {
-        super(AzureFunctionApplication.class);
+    private final java.util.function.Function<EmployeeRequest, EmployeeResponse> saveEmp;
+    private final java.util.function.Function<Void, java.util.List<EmployeeResponse>> findAllEmp;
+    private final java.util.function.Function<Long, EmployeeResponse> findEmpById;
+    private final java.util.function.Function<String, java.util.List<EmployeeResponse>> findEmpByName;
+    private final java.util.function.Function<Long, Void> deleteEmpById;
+    private final java.util.function.Function<EmployeeRequest, EmployeeResponse> updateEmp;
+
+    public EmployeeHandler(
+            @Qualifier("saveEmp") java.util.function.Function<EmployeeRequest, EmployeeResponse> saveEmp,
+            @Qualifier("findAllEmp") java.util.function.Function<Void, java.util.List<EmployeeResponse>> findAllEmp,
+            @Qualifier("findEmpById") java.util.function.Function<Long, EmployeeResponse> findEmpById,
+            @Qualifier("findEmpByName") java.util.function.Function<String, java.util.List<EmployeeResponse>> findEmpByName,
+            @Qualifier("deleteEmpById") java.util.function.Function<Long, Void> deleteEmpById,
+            @Qualifier("updateEmp") java.util.function.Function<EmployeeRequest, EmployeeResponse> updateEmp) {
+        this.saveEmp = saveEmp;
+        this.findAllEmp = findAllEmp;
+        this.findEmpById = findEmpById;
+        this.findEmpByName = findEmpByName;
+        this.deleteEmpById = deleteEmpById;
+        this.updateEmp = updateEmp;
     }
 
     @FunctionName("saveEmployee")
@@ -34,7 +51,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
             HttpRequestMessage<Optional<EmployeeRequest>> request, ExecutionContext context) {
         return withGlobalExceptionHandling(request, () -> {
             context.getLogger().info("Using Java (" + System.getProperty("java.version") + ")");
-            EmployeeResponse employeeResponse = (EmployeeResponse) handleRequest(request.getBody().orElse(null), mapFunction(context, SAVE_EMPLOYEE_BEAN));
+            EmployeeResponse employeeResponse = saveEmp.apply(request.getBody().orElse(null));
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(employeeResponse)
                     .build();
@@ -51,7 +68,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
         return withGlobalExceptionHandling(request, () -> {
             context.getLogger().info("Using Java (" + System.getProperty("java.version") + ")");
             @SuppressWarnings("unchecked")
-            List<EmployeeResponse> employeeResponse = (List<EmployeeResponse>) handleRequest(null, mapFunction(context, FIND_ALL_EMPLOYEE_BEAN));
+            List<EmployeeResponse> employeeResponse = findAllEmp.apply(null);
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(employeeResponse)
                     .build();
@@ -71,7 +88,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
         return withGlobalExceptionHandling(request, () -> {
             context.getLogger().info("Using Java (" + System.getProperty("java.version") + ")");
             EmployeeResponse employeeResponse =
-                    (EmployeeResponse) handleRequest(id, mapFunction(context, FIND_EMPLOYEE_ID_BEAN));
+                    findEmpById.apply(id);
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(employeeResponse)
                     .build();
@@ -97,7 +114,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
             }
             @SuppressWarnings("unchecked")
             List<EmployeeResponse> employeeResponse =
-                    (List<EmployeeResponse>) handleRequest(name, mapFunction(context, FIND_EMPLOYEE_NAME_BEAN));
+                    findEmpByName.apply(name);
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(employeeResponse)
                     .build();
@@ -116,7 +133,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
             ExecutionContext context) {
         return withGlobalExceptionHandling(request, () -> {
             context.getLogger().info("Using Java (" + System.getProperty("java.version") + ")");
-            handleRequest(id, mapFunction(context, DELETE_EMPLOYEE_ID_BEAN));
+            deleteEmpById.apply(id);
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(Map.of("message", "Employee deleted successfully"))
                     .build();
@@ -140,7 +157,7 @@ public class EmployeeHandler extends FunctionInvoker<Object, Object> {
                         .build();
             }
             employeeRequest = new EmployeeRequest(id, employeeRequest.name());
-            EmployeeResponse employeeResponse = (EmployeeResponse) handleRequest(employeeRequest, mapFunction(context, UPDATE_EMPLOYEE_BEAN));
+            EmployeeResponse employeeResponse = updateEmp.apply(employeeRequest);
             return request.createResponseBuilder(HttpStatus.OK)
                     .body(employeeResponse)
                     .build();
